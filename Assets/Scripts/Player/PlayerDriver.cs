@@ -6,6 +6,8 @@ namespace Player
     
     [RequireComponent(typeof(PlayerMotor))]
     [RequireComponent(typeof(PlayerCamera))]
+    [RequireComponent(typeof(PlayerFacing))]
+    
     public class PlayerDriver:MonoBehaviour
     {
         [SerializeField] private InputActionReference moveAction;
@@ -14,11 +16,13 @@ namespace Player
         
         private PlayerMotor playerMotor;
         private PlayerCamera playerCamera;
+        private PlayerFacing playerFacing;
         
         private void Awake()
         {
             playerMotor = GetComponent<PlayerMotor>();
             playerCamera = GetComponent<PlayerCamera>();
+            playerFacing = GetComponent<PlayerFacing>();
         }
 
         private void OnEnable()
@@ -45,6 +49,8 @@ namespace Player
         {
             // Read mouse input and update the player's viewing direction.
             playerCamera.Look(lookAction.action.ReadValue<Vector2>());
+            
+            playerFacing.Face(lookAction.action.ReadValue<Vector2>().x);
             
             // Read the player's movement input.
             Vector2 playerMovement = moveAction.action.ReadValue<Vector2>();
