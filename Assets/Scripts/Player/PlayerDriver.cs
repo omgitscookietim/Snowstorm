@@ -3,32 +3,63 @@ using UnityEngine.InputSystem;
 
 namespace Player
 {
-    //comment
     
     [RequireComponent(typeof(PlayerMotor))]
+    [RequireComponent(typeof(PlayerCamera))]
     public class PlayerDriver:MonoBehaviour
     {
         [SerializeField] private InputActionReference moveAction;
+        [SerializeField] private InputActionReference jumpAction;
+        [SerializeField] private InputActionReference lookAction;
+        
         private PlayerMotor playerMotor;
+        private PlayerCamera playerCamera;
         
         private void Awake()
         {
             playerMotor = GetComponent<PlayerMotor>();
+            playerCamera = GetComponent<PlayerCamera>();
         }
 
         private void OnEnable()
         {
             moveAction.action.Enable();
+            jumpAction.action.Enable();
+            lookAction.action.Enable();
+            
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
         }
 
         private void OnDisable()
         {
             moveAction.action.Disable();
+            jumpAction.action.Disable();
+            lookAction.action.Disable();
+
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
         
         private void Update()
         {
-            playerMotor.Move(moveAction.action.ReadValue<Vector2>());
+            // Read mouse input and update the player's viewing direction.
+            playerCamera.Look(lookAction.action.ReadValue<Vector2>());
+            
+            // Read the player's movement input.
+            Vector2 playerMovement = moveAction.action.ReadValue<Vector2>();
+            
+            // Convert movement input into a camera-relative movement vector.
+            Vector3 relativeMovementVector = playerCamera.GetMovementDirection(playerMovement);
+
+            // If the player requests a jump...
+            if (jumpAction.action.WasPressedThisFrame())
+            {
+                playerMotor.Jump();
+            }
+
+            // Move the player using the camera-relative movement vector.
+            playerMotor.Move(relativeMovementVector);
         }
     }
 }
