@@ -146,16 +146,16 @@ BoxCollider:
   m_Material: {fileID: 13400000, guid: 6a22196501a514343ad94dc63b3375ea, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 9
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 4294967294
+    m_Bits: 54
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 40, y: 1, z: 40}
+  m_Size: {x: 360, y: 1, z: 360}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!4 &482785573
 Transform:
@@ -172,6 +172,52 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &663182588
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 663182590}
+  - component: {fileID: 663182589}
+  m_Layer: 0
+  m_Name: ProjectileSettings
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &663182589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 663182588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7edefc02cc96840579537b2cbbf54a77, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectileAuthoring
+  projectilePrefab: {fileID: 1638174221790181049, guid: 81b9ee5c3ccfc4cb49fb1b23a905da44, type: 3}
+  lifetime: 5
+--- !u!4 &663182590
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 663182588}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &712041600
 GameObject:
   m_ObjectHideFlags: 0
@@ -182,6 +228,7 @@ GameObject:
   m_Component:
   - component: {fileID: 712041602}
   - component: {fileID: 712041601}
+  - component: {fileID: 712041603}
   m_Layer: 0
   m_Name: EnemySpawner
   m_TagString: Untagged
@@ -202,8 +249,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnerAuthoring
   enemyPrefab: {fileID: 2463944496607027962, guid: 612c4d1e7403f40a4bb6d878f7daa942, type: 3}
-  enemyCount: 100
-  spacing: 2
+  enemyCount: 10000
+  spacing: 1.5
 --- !u!4 &712041602
 Transform:
   m_ObjectHideFlags: 0
@@ -213,15 +260,31 @@ Transform:
   m_GameObject: {fileID: 712041600}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: 10}
+  m_LocalPosition: {x: 0, y: 1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &712041603
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 712041600}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfaf5df7387e247b1a9aca4d672e7e15, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Snowstorm.Pursuit.SwarmSeparationAuthoring
+  UseSeparation: 1
+  Range: 1.28
+  PushStrength: 10
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 712041602}
   - {fileID: 482785573}
+  - {fileID: 663182590}

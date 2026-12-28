@@ -110,30 +110,30 @@ namespace Snowstorm.Pursuit.Editor
 
         private static bool CheckSteering()
         {
-            var settings = new Pursuer { Speed = 4f, StopDistance = 1.25f };
+            var settings = new Pursuer { Speed = 4f, StopDistance = 1.25f, Acceleration = 60f };
             var pose = LocalTransform.Identity;
-            var velocity = new PhysicsVelocity { Linear = new float3(0f, -3f, 0f) };
+            var motion = new PursuitMotion();
             var job = new PursuitJob { HasTarget = true, TargetXZ = new float2(3f, 4f), Step = 0.02f };
 
-            job.Execute(in settings, in pose, ref velocity);
-            if (!math.all(math.abs(velocity.Linear - new float3(2.4f, -3f, 3.2f)) < 0.0001f))
+            job.Execute(in settings, in pose, ref motion);
+            if (math.distance(motion.DesiredXZ, new float2(2.4f, 3.2f)) > 0.0001f)
                 return false;
 
             job.TargetXZ = new float2(1.27f, 0f);
-            job.Execute(in settings, in pose, ref velocity);
-            if (!math.all(math.abs(velocity.Linear - new float3(1f, -3f, 0f)) < 0.0001f))
+            job.Execute(in settings, in pose, ref motion);
+            if (math.distance(motion.DesiredXZ, new float2(1f, 0f)) > 0.0001f)
                 return false;
 
             job.TargetXZ = float2.zero;
-            job.Execute(in settings, in pose, ref velocity);
-            if (!math.all(velocity.Linear == new float3(0f, -3f, 0f)))
+            job.Execute(in settings, in pose, ref motion);
+            if (!math.all(motion.DesiredXZ == float2.zero))
                 return false;
 
             job.HasTarget = false;
             job.TargetXZ = new float2(10f, 0f);
-            velocity.Linear = new float3(4f, -3f, 0f);
-            job.Execute(in settings, in pose, ref velocity);
-            return math.all(velocity.Linear == new float3(0f, -3f, 0f));
+            motion.DesiredXZ = new float2(4f, 0f);
+            job.Execute(in settings, in pose, ref motion);
+            return math.all(motion.DesiredXZ == float2.zero);
         }
     }
 }

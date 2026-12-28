@@ -54,10 +54,10 @@ SphereCollider:
   m_Material: {fileID: 13400000, guid: 6a22196501a514343ad94dc63b3375ea, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
-    m_Bits: 4
+    m_Bits: 12
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 51
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
