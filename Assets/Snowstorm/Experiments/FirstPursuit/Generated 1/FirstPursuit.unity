@@ -201,7 +201,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7edefc02cc96840579537b2cbbf54a77, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectileAuthoring
-  projectilePrefab: {fileID: 1638174221790181049, guid: 81b9ee5c3ccfc4cb49fb1b23a905da44, type: 3}
+  projectilePrefab: {fileID: 1638174221790181049, guid: c531669c9dc7c43d6a22661ca2ed17e7, type: 3}
   lifetime: 5
 --- !u!4 &663182590
 Transform:

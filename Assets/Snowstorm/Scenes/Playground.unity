@@ -1435,7 +1435,7 @@ MonoBehaviour:
   aimCamera: {fileID: 330585545}
   firePoint: {fileID: 401683880}
   aimDistance: 100
-  projectileSpeed: 30
+  projectileSpeed: 17
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

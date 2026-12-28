@@ -155,3 +155,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Snowstorm.Pursuit.PursuerAuthoring
   Speed: 4
   StopDistance: 1.25
+  Acceleration: 60
+  ImpactThreshold: 2
+  CoastSeconds: 0.3
+  RecoveryAcceleration: 35
