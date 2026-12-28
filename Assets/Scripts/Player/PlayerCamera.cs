@@ -10,6 +10,8 @@ namespace Player
         private float yaw;
         private float pitch;
 
+        public float Yaw => yaw;
+
         private void Awake()
         {
             yaw = cameraTarget.localEulerAngles.y;

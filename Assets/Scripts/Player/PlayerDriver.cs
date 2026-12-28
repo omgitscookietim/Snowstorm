@@ -49,12 +49,13 @@ namespace Player
         {
             // Read mouse input and update the player's viewing direction.
             playerCamera.Look(lookAction.action.ReadValue<Vector2>());
-            
-            playerFacing.Face(lookAction.action.ReadValue<Vector2>().x);
-            
+
+            // Rotate the player's body to match their viewing direction.
+            playerFacing.Face(playerCamera.Yaw);
+
             // Read the player's movement input.
             Vector2 playerMovement = moveAction.action.ReadValue<Vector2>();
-            
+
             // Convert movement input into a camera-relative movement vector.
             Vector3 relativeMovementVector = playerCamera.GetMovementDirection(playerMovement);
 
