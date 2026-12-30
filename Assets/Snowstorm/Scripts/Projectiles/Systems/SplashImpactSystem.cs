@@ -1,4 +1,5 @@
 using Snowstorm.Pursuit;
+using Snowstorm.Combat;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -14,8 +15,11 @@ namespace Snowstorm.Splash
     [UpdateAfter(typeof(PhysicsSystemGroup))]
     public partial struct SplashImpactSystem : ISystem
     {
+        private EntityQuery hordeSettings;
+
         public void OnCreate(ref SystemState state)
         {
+            hordeSettings = SystemAPI.QueryBuilder().WithAll<HordeAggroSettings>().Build();
             state.RequireForUpdate<ArmedSplash>();
             state.RequireForUpdate<PhysicsWorldSingleton>();
             state.RequireForUpdate<SimulationSingleton>();
@@ -29,9 +33,19 @@ namespace Snowstorm.Splash
 
             var end = SystemAPI.GetSingleton<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>();
             var simulation = SystemAPI.GetSingleton<SimulationSingleton>();
+            int settingsCount = hordeSettings.CalculateEntityCount();
+            float memory = settingsCount == 1 ? hordeSettings.GetSingleton<HordeAggroSettings>().DamageMemorySeconds
+                : settingsCount == 0 ? HordeAggroSettings.DefaultMemory : 0f;
             var impacts = new SplashContactsJob
             {
                 Gravity = gravity,
+                Now = SystemAPI.Time.ElapsedTime, Memory = memory,
+                Owners = SystemAPI.GetComponentLookup<ProjectileOwner>(true),
+                Players = SystemAPI.GetComponentLookup<PursuitTarget>(true),
+                Aggro = SystemAPI.GetComponentLookup<EnemyAggro>(true),
+                Credits = SystemAPI.GetBufferLookup<DamageCredit>(false),
+                Health = SystemAPI.GetComponentLookup<EnemyHealth>(false),
+                Damage = SystemAPI.GetComponentLookup<SplashDamage>(true),
                 World = SystemAPI.GetSingleton<PhysicsWorldSingleton>(),
                 Settings = SystemAPI.GetComponentLookup<SplashSettings>(true),
                 Poses = SystemAPI.GetComponentLookup<LocalTransform>(true),
@@ -50,6 +64,14 @@ namespace Snowstorm.Splash
     public struct SplashContactsJob : ICollisionEventsJob
     {
         public float Gravity;
+        public double Now;
+        public float Memory;
+        [ReadOnly] public ComponentLookup<ProjectileOwner> Owners;
+        [ReadOnly] public ComponentLookup<PursuitTarget> Players;
+        [ReadOnly] public ComponentLookup<EnemyAggro> Aggro;
+        public BufferLookup<DamageCredit> Credits;
+        public ComponentLookup<EnemyHealth> Health;
+        [ReadOnly] public ComponentLookup<SplashDamage> Damage;
         [ReadOnly] public PhysicsWorldSingleton World;
         [ReadOnly] public ComponentLookup<SplashSettings> Settings;
         [ReadOnly] public ComponentLookup<LocalTransform> Poses;
@@ -84,6 +106,10 @@ namespace Snowstorm.Splash
                 return;
             }
 
+            // An old projectile still does physical damage if its owner has died.
+            // It cannot pull an enemy onto a different player or a respawned life.
+            Entity attacker = Owners.HasComponent(shot) ? Owners[shot].Player : Entity.Null;
+            bool owned = attacker != Entity.Null && Players.HasComponent(attacker);
             var seen = new NativeHashSet<Entity>(hits.Length, Allocator.Temp);
             for (int i = 0; i < hits.Length; i++)
             {
@@ -113,6 +139,25 @@ namespace Snowstorm.Splash
                 motor.CoastRemaining = math.max(motor.CoastRemaining, flight);
                 Motors[enemy] = motor;
                 Velocities[enemy] = velocity;
+
+                // Apply damage after launch so a lethal hit retains its physical impulse.
+                if (Damage.HasComponent(shot) && Health.HasComponent(enemy))
+                {
+                    EnemyHealth hp = Health[enemy];
+                    if (hp.Current > 0f)
+                    {
+                        SplashDamage damage = Damage[shot];
+                        float t = math.saturate(math.length(offset.xz) / math.max(settings.Radius, 0.0001f));
+                        float before = hp.Current;
+                        hp.Current = math.max(0f, before - math.lerp(damage.Center, damage.Edge, t));
+                        Health[enemy] = hp;
+                        if (owned && Aggro.HasComponent(enemy) && Credits.HasBuffer(enemy))
+                        {
+                            DamageAggro.RecordLoss(Credits[enemy], attacker, before, hp.Current,
+                                Aggro[enemy].CoreCommitted, Now, Memory);
+                        }
+                    }
+                }
             }
             seen.Dispose();
             hits.Dispose();

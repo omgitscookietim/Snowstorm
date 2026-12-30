@@ -1,3 +1,4 @@
+using Snowstorm.Pursuit;
 using Unity.Entities;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -12,6 +13,15 @@ namespace Player
         [SerializeField] private float aimDistance = 100f;
         [SerializeField] private float projectileSpeed = 30f;
 
+        private PlayerTargetBridge bridge;
+
+        private void Awake()
+        {
+            bridge = GetComponentInParent<PlayerTargetBridge>();
+            if (bridge == null)
+                Debug.LogError("PlayerWeapon needs the firing player's PlayerTargetBridge for damage aggro.", this);
+        }
+
         private void OnEnable()
         {
             fireAction.action.Enable();
@@ -24,54 +34,32 @@ namespace Player
 
         private void LateUpdate()
         {
-            // If the player presses the fire button...
             if (fireAction.action.WasPressedThisFrame())
-            {
                 Fire();
-            }
         }
 
         private void Fire()
         {
-            // Find the point the player is aiming toward.
             Vector3 aimPoint = GetAimPoint();
-
-            // Calculate the direction from the weapon to that point.
-            Vector3 fireDirection =
-                (aimPoint - firePoint.position).normalized;
-
-            // Find the active ECS world.
+            Vector3 fireDirection = (aimPoint - firePoint.position).normalized;
             World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return;
 
-            // If the ECS world isn't available, don't fire.
-            if (world == null || !world.IsCreated)
-                return;
-
+            // Capture this life before the request is queued. Never guess the owner at impact.
+            Entity shooter = bridge != null ? bridge.TargetIn(world) : Entity.Null;
             EntityManager entityManager = world.EntityManager;
-
-            // Create a message requesting a projectile.
-            Entity request = entityManager.CreateEntity(
-                typeof(ProjectileSpawnRequest)
-            );
-
-            // Tell ECS where and how fast to launch it.
-            entityManager.SetComponentData(request,
-                new ProjectileSpawnRequest
-                {
-                    Position = firePoint.position,
-                    Velocity = fireDirection * projectileSpeed
-                }
-            );
+            Entity request = entityManager.CreateEntity(typeof(ProjectileSpawnRequest), typeof(ProjectileOwner));
+            entityManager.SetComponentData(request, new ProjectileOwner { Player = shooter });
+            entityManager.SetComponentData(request, new ProjectileSpawnRequest
+            {
+                Position = firePoint.position,
+                Velocity = fireDirection * projectileSpeed
+            });
         }
 
         private Vector3 GetAimPoint()
         {
-            // Create a ray through the center of the camera.
-            Ray aimRay = aimCamera.ViewportPointToRay(
-                new Vector3(0.5f, 0.5f, 0f)
-            );
-
-            // Find a point along the camera's aiming direction.
+            Ray aimRay = aimCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             return aimRay.GetPoint(aimDistance);
         }
     }

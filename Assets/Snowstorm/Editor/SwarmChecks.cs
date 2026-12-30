@@ -184,47 +184,111 @@ namespace Snowstorm.Pursuit.Editor
         }
 
         // Exercise the actual job on the main thread without touching the scene.
-        private static bool CheckMath()
-        {
-            using var grid = new NativeParallelMultiHashMap<int2, SwarmMember>(2, Allocator.Temp);
-            var job = new SeparateSwarmJob
-            {
-                Grid = grid, Range = 1.28f, PushStrength = 10f, Step = 1f / 60f, Target = new float2(8f, 0f)
-            };
-            var settings = new Pursuer { Speed = 4f, StopDistance = 1.25f };
-            var pose = LocalTransform.FromPosition(new float3(-0.1f, 0f, 0f));
-            var self = new Entity { Index = 1 };
-            var motion = new PursuitMotion { DesiredXZ = new float2(4f, 0f) };
-            grid.Add(new int2(-1, 0), new SwarmMember { Id = 1, Position = pose.Position });
-            job.Execute(self, in settings, in pose, ref motion);
-            if (!math.all(motion.DesiredXZ == new float2(4f, 0f)))
-                return false;
+private static bool CheckMath()
+{
+    using var grid = new NativeParallelMultiHashMap<int2, SwarmMember>(
+        2, Allocator.Temp);
 
-            // Across the zero boundary, a body ahead must slow this pursuer.
-            grid.Add(new int2(0, 0), new SwarmMember { Id = 2, Position = new float3(0.9f, 0f, 0f) });
-            job.Execute(self, in settings, in pose, ref motion);
-            if (!(motion.DesiredXZ.x < 4f && math.length(motion.DesiredXZ) <= 4.001f))
-                return false;
+    var job = new SeparateSwarmJob
+    {
+        Grid = grid,
+        Range = 1.28f,
+        PushStrength = 10f,
+        Step = 1f / 60f
+    };
 
-            // A neighbour behind must not shove the front row through its stop radius.
-            job.Target = pose.Position.xz - new float2(1.25f, 0f);
-            motion.DesiredXZ = float2.zero;
-            job.Execute(self, in settings, in pose, ref motion);
-            if (!math.all(math.abs(motion.DesiredXZ) < 0.001f))
-                return false;
+    var target = new EnemyTarget
+    {
+        Type = EnemyTargetType.Core,
+        PositionXZ = new float2(8f, 0f),
+        HasTarget = true
+    };
 
-            // An exact overlap must yield finite, opposite, speed-limited steering.
-            grid.Clear();
-            grid.Add(new int2(-1, 0), new SwarmMember { Id = 1, Position = pose.Position });
-            grid.Add(new int2(-1, 0), new SwarmMember { Id = 2, Position = pose.Position });
-            job.Target = new float2(8f, 0f);
-            motion.DesiredXZ = float2.zero;
-            var other = new PursuitMotion();
-            job.Execute(self, in settings, in pose, ref motion);
-            job.Execute(new Entity { Index = 2 }, in settings, in pose, ref other);
-            float speed = math.length(motion.DesiredXZ);
-            return speed > 0f && speed <= 4.001f && math.length(motion.DesiredXZ + other.DesiredXZ) < 0.001f;
-        }
+    var settings = new Pursuer
+    {
+        Speed = 4f,
+        StopDistance = 1.25f
+    };
+
+    var pose = LocalTransform.FromPosition(
+        new float3(-0.1f, 0f, 0f));
+
+    var self = new Entity { Index = 1 };
+
+    var motion = new PursuitMotion
+    {
+        DesiredXZ = new float2(4f, 0f)
+    };
+
+    // If no neighbours are nearby, preserve the original pursuit speed.
+    grid.Add(new int2(-1, 0), new SwarmMember
+    {
+        Id = 1,
+        Position = pose.Position
+    });
+
+    job.Execute(self, in settings, in pose, in target, ref motion);
+
+    if (!math.all(motion.DesiredXZ == new float2(4f, 0f)))
+        return false;
+
+    // If a neighbour blocks the path, slow the enemy down.
+    grid.Add(new int2(0, 0), new SwarmMember
+    {
+        Id = 2,
+        Position = new float3(0.9f, 0f, 0f)
+    });
+
+    job.Execute(self, in settings, in pose, in target, ref motion);
+
+    if (!(motion.DesiredXZ.x < 4f &&
+          math.length(motion.DesiredXZ) <= 4.001f))
+        return false;
+
+    // If a neighbour pushes from behind, respect the stopping radius.
+    target.PositionXZ = pose.Position.xz - new float2(1.25f, 0f);
+    motion.DesiredXZ = float2.zero;
+
+    job.Execute(self, in settings, in pose, in target, ref motion);
+
+    if (!math.all(math.abs(motion.DesiredXZ) < 0.001f))
+        return false;
+
+    // If two enemies overlap exactly, push them in opposite directions.
+    grid.Clear();
+
+    grid.Add(new int2(-1, 0), new SwarmMember
+    {
+        Id = 1,
+        Position = pose.Position
+    });
+
+    grid.Add(new int2(-1, 0), new SwarmMember
+    {
+        Id = 2,
+        Position = pose.Position
+    });
+
+    target.PositionXZ = new float2(8f, 0f);
+    motion.DesiredXZ = float2.zero;
+
+    var other = new PursuitMotion();
+
+    job.Execute(self, in settings, in pose, in target, ref motion);
+
+    job.Execute(
+        new Entity { Index = 2 },
+        in settings,
+        in pose,
+        in target,
+        ref other);
+
+    float speed = math.length(motion.DesiredXZ);
+
+    return speed > 0f &&
+           speed <= 4.001f &&
+           math.length(motion.DesiredXZ + other.DesiredXZ) < 0.001f;
+}
 
         private static bool CheckMotor()
         {

@@ -1,3 +1,4 @@
+using Snowstorm.Pursuit;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Physics;
@@ -35,6 +36,10 @@ public partial struct ProjectileSpawnSystem : ISystem
                 Angular = default
             });
             ecb.AddComponent(projectile, new ProjectileLifetime { Remaining = settings.Lifetime });
+            // Preserve the source captured at fire time, even when several players shoot together.
+            // Legacy or environmental requests with no player still spawn and deal damage.
+            if (SystemAPI.HasComponent<ProjectileOwner>(entity))
+                ecb.AddComponent(projectile, SystemAPI.GetComponent<ProjectileOwner>(entity));
             ecb.DestroyEntity(entity);
         }
 

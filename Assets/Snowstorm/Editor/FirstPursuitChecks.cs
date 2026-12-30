@@ -110,29 +110,57 @@ namespace Snowstorm.Pursuit.Editor
 
         private static bool CheckSteering()
         {
-            var settings = new Pursuer { Speed = 4f, StopDistance = 1.25f, Acceleration = 60f };
+            var settings = new Pursuer
+            {
+                Speed = 4f,
+                StopDistance = 1.25f,
+                Acceleration = 60f
+            };
+
             var pose = LocalTransform.Identity;
             var motion = new PursuitMotion();
-            var job = new PursuitJob { HasTarget = true, TargetXZ = new float2(3f, 4f), Step = 0.02f };
 
-            job.Execute(in settings, in pose, ref motion);
+            var job = new PursuitJob
+            {
+                Step = 0.02f
+            };
+
+            var target = new EnemyTarget
+            {
+                Type = EnemyTargetType.Core,
+                HasTarget = true,
+                PositionXZ = new float2(3f, 4f)
+            };
+
+            // If the target is far away, pursue it at full speed.
+            job.Execute(in settings, in pose, in target, ref motion);
+
             if (math.distance(motion.DesiredXZ, new float2(2.4f, 3.2f)) > 0.0001f)
                 return false;
 
-            job.TargetXZ = new float2(1.27f, 0f);
-            job.Execute(in settings, in pose, ref motion);
+            // If the enemy is approaching its stopping radius, slow down.
+            target.PositionXZ = new float2(1.27f, 0f);
+
+            job.Execute(in settings, in pose, in target, ref motion);
+
             if (math.distance(motion.DesiredXZ, new float2(1f, 0f)) > 0.0001f)
                 return false;
 
-            job.TargetXZ = float2.zero;
-            job.Execute(in settings, in pose, ref motion);
+            // If the enemy is already within its stopping radius, stop pursuing.
+            target.PositionXZ = float2.zero;
+
+            job.Execute(in settings, in pose, in target, ref motion);
+
             if (!math.all(motion.DesiredXZ == float2.zero))
                 return false;
 
-            job.HasTarget = false;
-            job.TargetXZ = new float2(10f, 0f);
+            // If the enemy loses its target, clear its previous movement request.
+            target.HasTarget = false;
+            target.PositionXZ = new float2(10f, 0f);
             motion.DesiredXZ = new float2(4f, 0f);
-            job.Execute(in settings, in pose, ref motion);
+
+            job.Execute(in settings, in pose, in target, ref motion);
+
             return math.all(motion.DesiredXZ == float2.zero);
         }
     }

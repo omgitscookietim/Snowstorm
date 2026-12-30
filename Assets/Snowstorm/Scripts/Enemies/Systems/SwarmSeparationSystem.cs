@@ -8,7 +8,9 @@ using Unity.Transforms;
 
 namespace Snowstorm.Pursuit
 {
-    [BurstCompile]
+    // TODO: Investigate Burst runtime exception introduced in Experiment 9.2.
+    // Keep orchestration managed for now. Swarm jobs remain Burst compiled.
+    //[BurstCompile]
     [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
     [UpdateAfter(typeof(EnemyPursuitSystem))]
     [UpdateBefore(typeof(PhysicsSystemGroup))]
@@ -20,7 +22,7 @@ namespace Snowstorm.Pursuit
         {
             // Count and schedule against the same set of root-level pursuers.
             enemies = SystemAPI.QueryBuilder()
-                .WithAll<Pursuer, LocalTransform, PhysicsVelocity>()
+                .WithAll<Pursuer, LocalTransform, PhysicsVelocity, EnemyTarget>()
                 .WithAllRW<PursuitMotion>()
                 .WithNone<Parent>()
                 .Build();
@@ -28,14 +30,14 @@ namespace Snowstorm.Pursuit
             state.RequireForUpdate<SwarmSeparationSettings>();
         }
 
-        [BurstCompile]
+        // // TODO: Investigate Burst runtime exception introduced in Experiment 9.2.
+        // // Keep orchestration managed for now. Swarm jobs remain Burst compiled.
+        //[BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
             // If separation is off or the target is missing, keep the original pursuit result.
             if (!SystemAPI.TryGetSingleton<SwarmSeparationSettings>(out var settings) ||
                 !settings.UseSeparation || settings.Range <= 0f)
-                return;
-            if (!SystemAPI.TryGetSingleton<PursuitTarget>(out var target))
                 return;
 
             float step = SystemAPI.Time.DeltaTime;
@@ -55,7 +57,6 @@ namespace Snowstorm.Pursuit
             var steer = new SeparateSwarmJob
             {
                 Grid = grid,
-                Target = target.Position.xz,
                 Range = settings.Range,
                 PushStrength = settings.PushStrength,
                 Step = step
@@ -94,7 +95,6 @@ namespace Snowstorm.Pursuit
     public partial struct SeparateSwarmJob : IJobEntity
     {
         [ReadOnly] public NativeParallelMultiHashMap<int2, SwarmMember> Grid;
-        public float2 Target;
         public float Range;
         public float PushStrength;
         public float Step;
@@ -103,13 +103,24 @@ namespace Snowstorm.Pursuit
         // These are the first entries encountered, so very dense crowds are approximate.
         private const int SamplesPerCell = 12;
 
-        public void Execute(Entity entity, in Pursuer pursuer, in LocalTransform pose,
+        public void Execute(
+            Entity entity,
+            in Pursuer pursuer,
+            in LocalTransform pose,
+            in EnemyTarget target,
             ref PursuitMotion motion)
         {
+            // If the enemy has no valid objective, keep the pursuit result.
+            if (!target.HasTarget)
+                return;
+
             float3 position = pose.Position;
             int2 home = SwarmMember.Cell(position, Range);
-            float2 offset = Target - position.xz;
+
+            float2 offset = target.PositionXZ - position.xz;
+
             float distance = math.length(offset);
+
             float2 toward = distance > 0.00001f
                 ? offset / distance
                 : OverlapDirection(entity.Index, -1);
