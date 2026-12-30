@@ -1,0 +1,66 @@
+#pragma kernel ClearSnow
+#pragma kernel StepSnow
+#pragma kernel ClearWide WIDE_SNOW
+#pragma kernel StepWide WIDE_SNOW
+
+// RGHalf. R stores compaction and G stores the soft berm, both in [0,1].
+// The producer and the ground agree that positive texture Y is positive world Z.
+#if defined(WIDE_SNOW)
+
+    #define ClearSnow ClearWide
+    #define StepSnow StepWide
+    #define PACK_SNOW(v) half4(v, 0.0, 1.0)
+
+    Texture2D<float4> _PreviousSnow;
+RWTexture2D<half4> _NextSnow;
+
+#else
+
+#define PACK_SNOW(v) half2(v)
+
+Texture2D<float2> _PreviousSnow;
+RWTexture2D<half2> _NextSnow;
+
+#endif
+int _Size;
+float4 _Shift;                 // new lower-left texel minus previous lower-left texel
+float4 _Path;                  // segment endpoints in NEW local texel coordinates
+float _RadiusPixels;           // zero while airborne or inactive
+float _Melt;
+
+[numthreads(8, 8, 1)]
+void ClearSnow(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= (uint)_Size || id.y >= (uint)_Size) return;
+    _NextSnow[id.xy] = PACK_SNOW(float2(0, 0));
+}
+
+[numthreads(8, 8, 1)]
+void StepSnow(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= (uint)_Size || id.y >= (uint)_Size) return;
+    int2 old = int2(id.xy) + int2(_Shift.xy);
+    float2 mask = 0.0;
+    // A texel entering the window starts clean. Never wrap an old trail around the map.
+    if (all(old >= 0) && all(old < _Size))
+        mask = max(0.0, _PreviousSnow.Load(int3(clamp(old, 0, _Size - 1), 0)).xy - _Melt);
+
+    float2 p = float2(id.xy) + 0.5;
+    float2 a = _Path.xy;
+    float2 b = _Path.zw;
+    float pad = _RadiusPixels * 1.5;
+    if (_RadiusPixels > 0.0 && all(p >= min(a, b) - pad) && all(p <= max(a, b) + pad))
+    {
+        // A swept disc is continuous even if the player crosses several texels per tick.
+        float2 ab = b - a;
+        float t = saturate(dot(p - a, ab) / max(dot(ab, ab), 1e-6));
+        float d = length(p - (a + t * ab)) / _RadiusPixels;
+        float packedSnow = 1.0 - smoothstep(0.30, 0.99, d);
+        float lip = smoothstep(0.65, 1.04, d) * (1.0 - smoothstep(1.04, 1.48, d));
+        mask = max(mask, float2(packedSnow, lip));
+        // Repeated passes cannot dig endlessly. A new cut overrides an old rim.
+        mask.y = min(mask.y, 1.0 - mask.x);
+    }
+    // These levels are representable in half precision even near 1.
+    _NextSnow[id.xy] = PACK_SNOW(round(mask * 2048.0) / 2048.0);
+}
