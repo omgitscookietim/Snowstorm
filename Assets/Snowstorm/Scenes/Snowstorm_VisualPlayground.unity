@@ -17,7 +17,7 @@ RenderSettings:
   m_Fog: 1
   m_FogColor: {r: 0.32156864, g: 0.40392157, b: 0.49803922, a: 1}
   m_FogMode: 3
-  m_FogDensity: 0.015
+  m_FogDensity: 0.03
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
   m_AmbientSkyColor: {r: 0.11697067, g: 0.1980693, b: 0.33716366, a: 1}
@@ -426,6 +426,7 @@ GameObject:
   - component: {fileID: 330585544}
   - component: {fileID: 330585547}
   - component: {fileID: 330585548}
+  - component: {fileID: 330585549}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -583,6 +584,32 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
   CustomBlends: {fileID: 0}
+--- !u!114 &330585549
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 330585543}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd720afa7988948208dd17ae46034ae1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Snowstorm.Snow.SpindriftVolume
+  groundY: 0
+  height: 1
+  reach: 50
+  tint: {r: 0.85, g: 0.9, b: 0.95, a: 1}
+  density: 0.01
+  coverage: 0.45
+  cloudScale: 20
+  eddyScale: 1
+  turbulence: 0.1
+  followSnowPowder: 1
+  manualWind: {x: 2.83, y: 0.99}
+  evolution: 2
+  samples: 8
+  debugDensity: 0
 --- !u!1 &360696409
 GameObject:
   m_ObjectHideFlags: 0
@@ -1274,6 +1301,7 @@ GameObject:
   - component: {fileID: 1386878796}
   - component: {fileID: 1386878798}
   - component: {fileID: 1386878799}
+  - component: {fileID: 1386878800}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -1483,6 +1511,31 @@ MonoBehaviour:
   Resolution: 1024
   UpdatesPerSecond: 30
   DebugMask: 0
+--- !u!114 &1386878800
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1386878788}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 710b88aa16be8430b834f8b1064bb597, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Snowstorm.Snow.SnowPowder
+  particleMaterial: {fileID: 2100000, guid: 6d2e2e46c690643e3b64fc85d47bbcd8, type: 2}
+  powderColor: {r: 1, g: 1, b: 1, a: 0.22}
+  flakeColor: {r: 1, g: 1, b: 1, a: 0.65}
+  windDirection: {x: 1, y: 0.35}
+  windSpeed: 3
+  groundY: 0
+  runningRate: 0
+  landingCount: 8
+  driftRate: 56
+  snowfallRate: 65
+  weatherRadius: 22
+  blanketStrength: 0.037
+  airborneOpacity: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

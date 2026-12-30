@@ -41,6 +41,7 @@ Shader "Snowstorm/SnowGroundTrails"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "SnowSpindrift.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseColor, _ShadeColor, _SparkleColor;
             float _MacroScale, _MacroStrength, _WindScale, _WindStrength, _WindAngle;
@@ -208,6 +209,9 @@ Shader "Snowstorm/SnowGroundTrails"
                     return half4(float3(0.025, 0.04, 0.065) + mask.x * float3(0.05,0.57,0.95)
                         + mask.y * float3(0.95,0.53,0.12), 1.0);
 
+                // Apply the turbulent layer of wind-driven surface snow.
+                finalColor = ApplySnowSpindrift(finalColor, position);
+                
                 // Keep V.1.2A's corrected per-pixel radial fog at every camera heading.
                 #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
                     finalColor = MixFog(finalColor, ComputeFogFactorZ0ToFar(cameraDistance));
